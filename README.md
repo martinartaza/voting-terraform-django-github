@@ -2,17 +2,6 @@
 
 Este proyecto despliega una aplicación Django desde un repositorio de GitHub usando Terraform y Google Cloud.
 
-## 🎯 **Diferencias con el proyecto original:**
-
-### **✅ Este proyecto:**
-- **Fuente:** Clona desde [voting-app-django-backoffice](https://github.com/martinartaza/voting-app-django-backoffice)
-- **Build:** Desde GitHub repository
-- **Deploy:** Automático via Cloud Build
-
-### **✅ Proyecto original:**
-- **Fuente:** Carpeta local `django-app/`
-- **Build:** Desde archivos locales
-- **Deploy:** Manual via comandos
 
 ## 🚀 **Cómo usar:**
 
@@ -23,20 +12,24 @@ gcloud builds submit --config=cloudbuild.yaml .
 terraform taint google_cloud_run_service.django && terraform apply -auto-approve
 ```
 
-### **Para revertir a proyecto original:**
-```bash
-# Desde la raíz del proyecto original
-rm -rf voting-terraform-django-github/
-git checkout -- cloudbuild.yaml
-terraform apply -auto-approve
-```
 
 ## 📁 **Estructura:**
 ```
-voting-terraform-django/
-├── django-app/                    ← Proyecto original (funcionando)
-├── voting-terraform-django-github/ ← Este proyecto (GitHub integration)
-└── .gitignore                     ← Protege el desarrollo
+voting-terraform-django-github/
+├── main.tf                        # Configuración principal de Terraform
+├── variables.tf                   # Definición de variables
+├── outputs.tf                     # Salidas del despliegue
+├── terraform.tfvars               # Valores de las variables
+├── terraform.tfvars.example       # Ejemplo de variables
+├── cloudbuild.yaml                # Configuración de Cloud Build
+├── deploy-github.sh               # Script de deploy
+├── revert-to-original.sh          # Script de reversión
+├── readme/                        # Imágenes para la documentación
+│   ├── associate_billing_account_1.png
+│   ├── associate_billing_account_2.png
+│   ├── connect-github.png
+│   └── create-trigger.png
+└── README.md                      # Este archivo
 ```
 
 ## 🔄 **Flujo de trabajo:**
@@ -58,11 +51,13 @@ voting-terraform-django/
    ```bash
    terraform output
    ```
-4. **Actualizar la URL en `django-app/config/settings.py`** (si es diferente a las pre-configuradas)
+4. **Actualizar la URL en el repositorio `voting-app-django-backoffice/config/settings.py`** (si es diferente a las pre-configuradas)
 5. **Rebuild y redeploy:**
    ```bash
-   cd django-app && gcloud builds submit --config=cloudbuild.yaml .
-   cd .. && terraform taint google_cloud_run_service.django && terraform apply -auto-approve
+   # El build se ejecuta automáticamente al hacer push al repositorio
+   # O manualmente:
+   gcloud builds submit --config=cloudbuild.yaml .
+   terraform taint google_cloud_run_service.django && terraform apply -auto-approve
    ```
 6. ¡Listo! El admin de Django ya funciona
 
@@ -71,22 +66,24 @@ voting-terraform-django/
 ## 📁 Estructura del Proyecto
 
 ```
-django-on-cloud-run/
+voting-terraform-django-github/
 ├── main.tf                 # Configuración principal de Terraform
 ├── variables.tf            # Definición de variables
 ├── outputs.tf              # Salidas del despliegue
 ├── terraform.tfvars        # Valores de las variables
 ├── terraform.tfvars.example # Ejemplo de variables
-├── django-app/             # Aplicación Django
-│   ├── config/             # Configuración de Django
-│   │   ├── settings.py     # Configuración principal
-│   │   ├── urls.py         # URLs del proyecto
-│   │   └── wsgi.py         # WSGI application
-│   ├── manage.py           # Script de gestión
-│   ├── requirements.txt    # Dependencias Python
-│   ├── Dockerfile          # Imagen Docker
-│   └── cloudbuild.yaml     # Configuración de Cloud Build
+├── cloudbuild.yaml         # Configuración de Cloud Build
+├── deploy-github.sh        # Script de deploy
+├── revert-to-original.sh   # Script de reversión
+├── readme/                 # Imágenes para la documentación
+│   ├── associate_billing_account_1.png
+│   ├── associate_billing_account_2.png
+│   ├── connect-github.png
+│   └── create-trigger.png
 └── README.md               # Este archivo
+```
+
+**Nota:** La aplicación Django se encuentra en el repositorio separado `voting-app-django-backoffice` que se clona automáticamente durante el build.
 ```
 
 ---
@@ -234,7 +231,7 @@ terraform output database_url
 ```
 
 **Para desarrollo local:**
-- Usa `django-app/db.sqlite3.example` como base de datos de ejemplo
+- Usa el repositorio `voting-app-django-backoffice` para desarrollo local
 - O configura PostgreSQL localmente con las mismas credenciales
 
 **Configuración de dominio personalizado:**
@@ -261,7 +258,7 @@ custom_domain = "tu-dominio.com"
    terraform output
    ```
 
-2. **Actualizar `django-app/config/settings.py`:**
+2. **Actualizar el repositorio `voting-app-django-backoffice/config/settings.py`:**
    ```python
    CSRF_TRUSTED_ORIGINS = [
        'https://tu-nueva-url.run.app',
@@ -271,8 +268,10 @@ custom_domain = "tu-dominio.com"
 
 3. **Rebuild y redeploy:**
    ```bash
-   cd django-app && gcloud builds submit --config=cloudbuild.yaml .
-   cd .. && terraform taint google_cloud_run_service.django && terraform apply -auto-approve
+   # El build se ejecuta automáticamente al hacer push al repositorio
+   # O manualmente:
+   gcloud builds submit --config=cloudbuild.yaml .
+   terraform taint google_cloud_run_service.django && terraform apply -auto-approve
    ```
 
 **Nota:** Para el primer deploy, no necesitas hacer nada. Las URLs están pre-configuradas.
@@ -294,7 +293,8 @@ DJANGO_SUPERUSER_PASSWORD = "tu-contraseña"
 ### Rebuild de la imagen Docker
 
 ```bash
-cd django-app
+# El build se ejecuta automáticamente al hacer push al repositorio
+# O manualmente:
 gcloud builds submit --config=cloudbuild.yaml .
 ```
 
@@ -312,11 +312,11 @@ terraform apply -auto-approve
 ### Recompilar todo desde cero
 
 ```bash
-# 1. Rebuild de la imagen
-cd django-app && gcloud builds submit --config=cloudbuild.yaml .
+# 1. Rebuild de la imagen (automático al hacer push)
+gcloud builds submit --config=cloudbuild.yaml .
 
 # 2. Forzar recreación del servicio
-cd .. && terraform taint google_cloud_run_service.django
+terraform taint google_cloud_run_service.django
 
 # 3. Aplicar cambios
 terraform apply -auto-approve
